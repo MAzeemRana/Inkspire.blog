@@ -3,27 +3,32 @@ import { db } from '@/lib/db'
 import { requireAuth } from '@/lib/auth'
 
 /**
- * GET comments. With auth: ?status=pending|approved|all (moderation view).
- * Without auth: ?postId=<id> returns approved comments only.
+ * GET comments.
+ * - ?postId=<id> → approved comments for that post ONLY. This always wins,
+ *   even when an admin is logged in — otherwise the admin sees the full
+ *   moderation list repeated under every blog post.
+ * - Without postId (admin moderation view): ?status=pending|approved|all.
  */
 export async function GET(req: NextRequest) {
   try {
-    const auth = await requireAuth()
     const sp = req.nextUrl.searchParams
-    if (auth) {
-      const status = sp.get('status') || 'all'
-      const where = status === 'pending' ? { approved: false } : status === 'approved' ? { approved: true } : {}
+    const postId = sp.get('postId')
+
+    if (postId) {
       const comments = await db.comment.findMany({
-        where,
-        include: { post: { select: { title: true, slug: true } } },
+        where: { postId, approved: true },
         orderBy: { createdAt: 'desc' },
       })
       return NextResponse.json({ comments })
     }
-    const postId = sp.get('postId')
-    if (!postId) return NextResponse.json({ comments: [] })
+
+    const auth = await requireAuth()
+    if (!auth) return NextResponse.json({ comments: [] })
+    const status = sp.get('status') || 'all'
+    const where = status === 'pending' ? { approved: false } : status === 'approved' ? { approved: true } : {}
     const comments = await db.comment.findMany({
-      where: { postId, approved: true },
+      where,
+      include: { post: { select: { title: true, slug: true } } },
       orderBy: { createdAt: 'desc' },
     })
     return NextResponse.json({ comments })
@@ -45,7 +50,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Post not found.' }, { status: 404 })
     }
     const comment = await db.comment.create({
-      data: { name: name.trim(), email: email.trim(), content: content.trim(), postId },
+      data: { name: name.trim(), email: name.trim(), content: content.trim(), postId },
     })
     return NextResponse.json({ comment }, { status: 201 })
   } catch (e) {
