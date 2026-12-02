@@ -47,8 +47,8 @@ export const metadata: Metadata = {
     "next.js",
     "newsletter",
   ],
-  authors: [{ name: "Alex Carter" }],
-  creator: "Alex Carter",
+  authors: [{ name: "Muhammad Azeem" }],
+  creator: "Muhammad Azeem",
   publisher: "Inkspire",
   robots: {
     index: true,
