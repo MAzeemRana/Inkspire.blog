@@ -80,6 +80,7 @@ function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
+            google-site-verification: google3fa62eac54e97c1d.html
           />
         </div>
         <div className="space-y-2">
