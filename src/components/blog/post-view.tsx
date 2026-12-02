@@ -46,6 +46,42 @@ export function PostView({ postId }: PostViewProps) {
   }, [data?.post?.id])
 
   const post = data?.post
+    // SEO: every article gets its own <title>, meta description and Open Graph
+  // tags in the browser. Google renders this page's JavaScript, so these are
+  // the values that appear in search results and social previews.
+  useEffect(() => {
+    if (!post) return
+    const title = post.metaTitle || post.title
+    const description = post.metaDescription || post.excerpt
+    document.title = `${title} | Inkspire`
+
+    const upsertMeta = (attr: 'name' | 'property', key: string, content: string) => {
+      let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
+      if (!el) {
+        el = document.createElement('meta')
+        el.setAttribute(attr, key)
+        document.head.appendChild(el)
+      }
+      el.setAttribute('content', content)
+    }
+    upsertMeta('name', 'description', description)
+    upsertMeta('property', 'og:title', title)
+    upsertMeta('property', 'og:description', description)
+    if (post.coverImage) {
+      try {
+        upsertMeta('property', 'og:image', new URL(post.coverImage, window.location.origin).href)
+      } catch {
+        /* ignore malformed cover URLs */
+      }
+    }
+  }, [post])
+
+  // Restore the site-wide title when leaving the article.
+  useEffect(() => {
+    return () => {
+      document.title = 'Inkspire — Stories, ideas & insights worth sharing'
+    }
+  }, [])
   const shareUrl = useMemo(() => {
     if (!post) return ''
     const base = typeof window !== 'undefined' ? window.location.origin : ''
